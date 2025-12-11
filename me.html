@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<title>مزاد تيك توك</title>
+<style>
+  body { font-family: Arial; background:#1a1a1a; color:white; text-align:center; }
+  #timer { font-size:48px; margin:20px; }
+  ul { list-style:none; padding:0; }
+  li { margin:5px; font-size:20px; }
+  button { margin:10px; padding:10px 20px; font-size:16px; cursor:pointer; }
+</style>
+</head>
+<body>
+
+<h1>مزاد تيك توك</h1>
+<div id="timer">00:00</div>
+<button onclick="startTimer()">تشغيل العدّاد</button>
+<button onclick="stopTimer()">إيقاف العدّاد</button>
+<button onclick="resetAll()">إعادة ضبط المزاد</button>
+
+<h2>Top Donors</h2>
+<ul id="top-donors"></ul>
+
+<script>
+let donors = [];
+let timerInterval;
+let totalSeconds = 0;
+
+// تايمر
+function startTimer() {
+  clearInterval(timerInterval);
+  timerInterval = setInterval(() => {
+    totalSeconds++;
+    let m = Math.floor(totalSeconds/60).toString().padStart(2,'0');
+    let s = (totalSeconds%60).toString().padStart(2,'0');
+    document.getElementById('timer').innerText = `${m}:${s}`;
+  }, 1000);
+}
+
+function stopTimer() { clearInterval(timerInterval); }
+
+function resetAll() {
+  stopTimer(); totalSeconds=0;
+  document.getElementById('timer').innerText="00:00";
+  donors=[]; updateDonors();
+}
+
+// تحديث قائمة الداعمين
+function addDonor(name, amount){
+  donors.push({name, amount});
+  donors.sort((a,b)=>b.amount - a.amount);
+  updateDonors();
+}
+
+function updateDonors(){
+  let ul = document.getElementById('top-donors');
+  ul.innerHTML="";
+  donors.forEach(d=>{
+    let li=document.createElement('li');
+    li.textContent=`${d.name} - ${d.amount} عملة`;
+    ul.appendChild(li);
+  });
+}
+
+// WebSocket للاتصال مع بايثون
+let ws = new WebSocket("ws://localhost:8765/");
+ws.onmessage = (event)=>{
+  let data = JSON.parse(event.data);
+  if(data.type==="donor"){
+    addDonor(data.name, data.amount);
+  }
+};
+</script>
+</body>
+</html>
